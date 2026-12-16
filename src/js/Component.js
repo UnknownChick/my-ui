@@ -1,3 +1,14 @@
+const instancesByClass = new WeakMap();
+
+function instancesFor(componentClass) {
+	let instances = instancesByClass.get(componentClass);
+	if (!instances) {
+		instances = new WeakMap();
+		instancesByClass.set(componentClass, instances);
+	}
+	return instances;
+}
+
 /**
  * Component Base Class
  *
@@ -22,8 +33,11 @@ export default class Component {
 		);
 	}
 
-	/** Store instances keyed by element for getInstance() */
-	static _instances = new WeakMap();
+	/** Keep a separate element-to-instance map for each component class. */
+	static get _instances() {
+		// biome-ignore lint/complexity/noThisInStatic: the constructor identifies the instance store.
+		return instancesFor(this);
+	}
 
 	/**
 	 * @param {string|Element} selector - CSS selector or DOM element

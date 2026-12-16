@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import {
+	mkdir,
+	mkdtemp,
+	readFile,
+	rm,
+	symlink,
+	writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import * as sass from "sass";
+import { build } from "vite";
 import { test } from "vitest";
 import Component from "../src/js/Component.js";
 
@@ -36,6 +44,46 @@ test("components have explicit construction and getOrCreate semantics", () => {
 	probe.destroy();
 	assert.equal(Probe.getInstance(element), undefined);
 	assert.doesNotThrow(() => new Probe(element).destroy());
+});
+
+test("different component classes keep independent instances on the same element", () => {
+	class First extends Component {}
+	class Second extends Component {}
+	const element = new FakeElement();
+	const first = First.getOrCreate(element);
+
+	assert.equal(Second.getInstance(element), undefined);
+	const second = Second.getOrCreate(element);
+	assert.notEqual(first, second);
+	assert.equal(First.getInstance(element), first);
+	assert.equal(Second.getInstance(element), second);
+
+	first.destroy();
+	assert.equal(First.getInstance(element), undefined);
+	assert.equal(Second.getInstance(element), second);
+	second.destroy();
+});
+
+test("bundlers preserve the side effects of the auto entry", async () => {
+	const consumer = await mkdtemp(path.join(os.tmpdir(), "myui-auto-consumer-"));
+	try {
+		const modules = path.join(consumer, "node_modules");
+		await mkdir(modules);
+		await symlink(process.cwd(), path.join(modules, "myui"), "dir");
+		const entry = path.join(consumer, "entry.js");
+		await writeFile(entry, 'import "myui/auto";');
+		const result = await build({
+			root: consumer,
+			configFile: false,
+			logLevel: "silent",
+			build: { write: false, minify: false, rolldownOptions: { input: entry } },
+		});
+		const output = result.output.find((item) => item.type === "chunk");
+		assert.match(output.code, /DOMContentLoaded/);
+		assert.match(output.code, /dropdown/);
+	} finally {
+		await rm(consumer, { recursive: true, force: true });
+	}
 });
 
 test("reduced-motion detection is safe without browser APIs", () => {

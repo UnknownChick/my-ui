@@ -1,7 +1,7 @@
 {
 	"name": "myui",
 	"description": "Extensible BEM-based SCSS component library with configurable design tokens and themes.",
-	"version": "0.0.0",
+	"version": "0.1.0-beta.1",
 	"type": "module",
 	"style": "./dist/myui.css",
 	"sass": "./src/scss/index.scss",
@@ -43,9 +43,11 @@
 		"src/scss/_layers.scss",
 		"src/scss/full.scss",
 		"src/scss/index.scss",
+		"CHANGELOG.md",
 		"readme.md"
 	],
 	"sideEffects": [
+		"./src/js/auto.js",
 		"**/*.css",
 		"**/*.scss"
 	],

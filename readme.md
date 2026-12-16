@@ -95,6 +95,8 @@ ThemeToggle.destroy(); // removes listeners installed by initMyUI
 
 `initMyUI({ root, theme, components })` initializes matching components under `root` (default: `document`), including `root` itself when it matches. `theme` defaults to `true`. The `components` object accepts per-component options under `accordion`, `drawer`, `dropdown`, `modal`, `pagination`, `sidebar`, `tabs`, `toast`, and `tooltip`. Initialization reuses existing instances. Direct construction with `new Dropdown(element)` throws if an instance already exists; use `Dropdown.getOrCreate(element, options)` to reuse it. Call `destroy()` before removing an initialized element. For script-tag or side-effect usage, import `myui/auto`, which also initializes the bundled icons. Components can also be imported individually from `myui/components/dropdown`, and the Sass entry point is `myui/scss`.
 
+Each component class keeps its own instance per element: two different component types can safely share an element, and destroying one does not remove the other. The `myui/auto` entry is marked as side-effectful so bundlers retain its initialization.
+
 The full stylesheet includes the third-party styles, but does not initialize those libraries automatically: Dropzone needs an upload URL and Select2 needs a target element. Their JavaScript is available through `myui/vendor/dropzone`, `myui/vendor/jquery`, and `myui/vendor/select2`. Import and configure them explicitly where needed.
 
 Interactive controls keep their ARIA state in sync. Dropdowns open with Enter, Space, or Arrow Down; Arrow keys/Home/End navigate menu items and Escape closes and restores focus. Tabs use the standard tablist/tab/tabpanel relationships; with `autoActivate: false`, Enter or Space activates the focused tab. Modal and drawer instances remove registered listeners when destroyed. Toast messages are inserted as text; pass plain text rather than HTML.
@@ -147,6 +149,6 @@ npm run lint
 npm pack --dry-run
 ```
 
-The package exposes both Sass entries and the compiled `myui/css` and `myui/css/full` stylesheets. `prepare` builds them before Git installs, `npm pack`, or `npm publish`. The repository is prepared for packaging but is not published automatically; choose the package license and verify the npm name before publishing.
+The package exposes both Sass entries and the compiled `myui/css` and `myui/css/full` stylesheets. `prepare` builds them before Git installs, `npm pack`, or `npm publish`. Git consumers can pin the `v0.1.0-beta.1` tag; npm publication remains a separate step, and requires choosing the package license and verifying the npm name.
 
 Unit tests run with Vitest and jsdom, so interactive component tests exercise a DOM implementation without launching a browser. Use Playwright separately for end-to-end checks in supported browsers.
