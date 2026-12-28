@@ -32,6 +32,7 @@
 		"dist/myui.css",
 		"dist/myui-full.css",
 		"src/js/",
+		"!src/js/showcase-playground.js",
 		"src/scss/abstracts/",
 		"src/scss/base/",
 		"src/scss/components/",
@@ -51,6 +52,9 @@
 		"**/*.css",
 		"**/*.scss"
 	],
+	"engines": {
+		"node": ">=22.22.2"
+	},
 	"scripts": {
 		"dev": "vite",
 		"build": "vite build && npm run build:scss",
@@ -72,7 +76,6 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.8",
-		"@fullhuman/postcss-purgecss": "^9.1.0",
 		"autoprefixer": "^10.7.0",
 		"browserslist": "^4.29.6",
 		"jsdom": "^31.0.1",
