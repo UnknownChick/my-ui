@@ -48,4 +48,57 @@ describe("Tabs", () => {
 		tabs.destroy();
 		expect(Tabs.getInstance(root)).toBeUndefined();
 	});
+
+	it("activates the tab matching the URL hash on init", () => {
+		document.body.innerHTML = `
+			<div class="tabs" id="hash-tabs">
+				<div class="tabs__nav">
+					<button class="tabs__button" id="tab-a">A</button>
+					<button class="tabs__button" id="tab-b">B</button>
+				</div>
+				<div class="tabs__content">
+					<div class="tabs__panel">A</div>
+					<div class="tabs__panel">B</div>
+				</div>
+			</div>`;
+		window.location.hash = "#hash-tabs-tab-b";
+		const root = document.querySelector(".tabs");
+		const tabs = new Tabs(root, { saveSelection: true });
+		const [buttonA, buttonB] = root.querySelectorAll(".tabs__button");
+		expect(buttonB.getAttribute("aria-selected")).toBe("true");
+		expect(buttonA.getAttribute("aria-selected")).toBe("false");
+		tabs.destroy();
+		window.location.hash = "";
+	});
+
+	it("never overwrites an unrelated URL hash", () => {
+		document.body.innerHTML = `
+			<div class="tabs" id="hash-tabs">
+				<div class="tabs__nav">
+					<button class="tabs__button" id="tab-a">A</button>
+					<button class="tabs__button" id="tab-b">B</button>
+				</div>
+				<div class="tabs__content">
+					<div class="tabs__panel">A</div>
+					<div class="tabs__panel">B</div>
+				</div>
+			</div>`;
+		window.location.hash = "#unrelated-anchor";
+		const root = document.querySelector(".tabs");
+		const tabs = new Tabs(root, { saveSelection: true });
+		const [buttonA, buttonB] = root.querySelectorAll(".tabs__button");
+
+		// Default tab activated without touching the URL
+		expect(buttonA.getAttribute("aria-selected")).toBe("true");
+		expect(window.location.hash).toBe("#unrelated-anchor");
+
+		// A hashchange to another unrelated anchor changes nothing
+		window.location.hash = "#other-anchor";
+		window.dispatchEvent(new Event("hashchange"));
+		expect(window.location.hash).toBe("#other-anchor");
+		expect(buttonA.getAttribute("aria-selected")).toBe("true");
+		expect(buttonB.getAttribute("aria-selected")).toBe("false");
+		tabs.destroy();
+		window.location.hash = "";
+	});
 });

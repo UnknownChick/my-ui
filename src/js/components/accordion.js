@@ -19,6 +19,7 @@ export default class Accordion extends Component {
 		this._summary = this.$(".accordion__title");
 		this._content = this.$(".accordion__content");
 		this._animation = null;
+		this._rafId = null;
 		this._isClosing = false;
 		this._isExpanding = false;
 
@@ -68,7 +69,9 @@ export default class Accordion extends Component {
 		const groupName = this.el.getAttribute("name");
 		if (groupName) {
 			document
-				.querySelectorAll(`details.accordion[name="${groupName}"]`)
+				.querySelectorAll(
+					`details.accordion[name="${Component.escapeAttr(groupName)}"]`,
+				)
 				.forEach((el) => {
 					if (el !== this.el && el.open) {
 						Accordion.getInstance(el)?.close();
@@ -81,7 +84,11 @@ export default class Accordion extends Component {
 			this._resetAnimationStyles();
 		} else {
 			this.el.style.height = `${this.el.offsetHeight}px`;
-			requestAnimationFrame(() => this._expand());
+			cancelAnimationFrame(this._rafId);
+			this._rafId = requestAnimationFrame(() => {
+				if (this._destroyed) return;
+				this._expand();
+			});
 		}
 
 		this.emit("accordion:open");
@@ -122,6 +129,7 @@ export default class Accordion extends Component {
 	}
 
 	destroy() {
+		cancelAnimationFrame(this._rafId);
 		this._resetAnimationStyles();
 		super.destroy();
 	}

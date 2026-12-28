@@ -33,6 +33,16 @@ export default class Component {
 		);
 	}
 
+	/**
+	 * Escape a value for safe interpolation into an attribute selector.
+	 * Falls back to manual escaping when CSS.escape is unavailable.
+	 */
+	static escapeAttr(value) {
+		const string = String(value);
+		if (globalThis.CSS?.escape) return globalThis.CSS.escape(string);
+		return string.replace(/["\\]/g, "\\$&");
+	}
+
 	/** Keep a separate element-to-instance map for each component class. */
 	static get _instances() {
 		// biome-ignore lint/complexity/noThisInStatic: the constructor identifies the instance store.
@@ -44,6 +54,10 @@ export default class Component {
 	 * @param {Object} options - Instance options (merged with defaults)
 	 */
 	constructor(selector, options = {}) {
+		this._listeners = [];
+		this._state = {};
+		this._destroyed = false;
+
 		this.el =
 			typeof selector === "string"
 				? document.querySelector(selector)
@@ -65,14 +79,19 @@ export default class Component {
 			...options,
 		};
 
-		this._listeners = [];
-		this._state = {};
-		this._destroyed = false;
-
 		// Store instance on element
 		this.constructor._instances.set(this.el, this);
 
-		this.init();
+		try {
+			this.init();
+		} catch (error) {
+			// Roll back a failed construction so no half-initialized
+			// instance or listener is left behind.
+			this.off();
+			this.constructor._instances.delete(this.el);
+			this._destroyed = true;
+			throw error;
+		}
 	}
 
 	// ── Lifecycle ────────────────────────────────────────
@@ -148,6 +167,12 @@ export default class Component {
 	 * Call with no args to remove all, or pass event/target to filter.
 	 */
 	off(event, target) {
+		// Resolve selector strings like on() does so that
+		// off(event, selector) matches the listeners it attached.
+		if (typeof target === "string") {
+			target = this.el?.querySelector?.(target) ?? null;
+			if (!target) return;
+		}
 		this._listeners = this._listeners.filter((l) => {
 			const matchEvent = !event || l.event === event;
 			const matchTarget = !target || l.el === target;

@@ -79,9 +79,13 @@ export default class Dropdown extends Component {
 		if (!items.length) return;
 		const index = items.indexOf(document.activeElement);
 		let next = index;
-		if (e.key === "ArrowDown") next = (index + 1 + items.length) % items.length;
+		if (e.key === "ArrowDown")
+			next = index === -1 ? 0 : (index + 1) % items.length;
 		else if (e.key === "ArrowUp")
-			next = (index - 1 + items.length) % items.length;
+			next =
+				index === -1
+					? items.length - 1
+					: (index - 1 + items.length) % items.length;
 		else if (e.key === "Home") next = 0;
 		else if (e.key === "End") next = items.length - 1;
 		else return;
@@ -90,6 +94,7 @@ export default class Dropdown extends Component {
 	}
 
 	destroy() {
+		if (this._isOpen) this.close();
 		super.destroy();
 	}
 }

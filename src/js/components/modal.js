@@ -35,6 +35,7 @@ export default class Modal extends Component {
 		this._isOpen = false;
 		this._triggerElement = null;
 		this._closeTimer = null;
+		this._focusTimer = null;
 
 		this._setupTriggers();
 		this._setupCloseButtons();
@@ -46,17 +47,16 @@ export default class Modal extends Component {
 
 	_setupTriggers() {
 		if (!this.el.id) return;
-		document
-			.querySelectorAll(`[data-modal-target="${this.el.id}"]`)
-			.forEach((trigger) => {
-				trigger.setAttribute("aria-controls", this.el.id);
-				trigger.setAttribute("aria-haspopup", "dialog");
-				trigger.setAttribute("aria-expanded", "false");
-				this.on("click", trigger, (e) => {
-					e.preventDefault();
-					this.open(e.currentTarget);
-				});
+		const selector = `[data-modal-target="${Component.escapeAttr(this.el.id)}"]`;
+		document.querySelectorAll(selector).forEach((trigger) => {
+			trigger.setAttribute("aria-controls", this.el.id);
+			trigger.setAttribute("aria-haspopup", "dialog");
+			trigger.setAttribute("aria-expanded", "false");
+			this.on("click", trigger, (e) => {
+				e.preventDefault();
+				this.open(e.currentTarget);
 			});
+		});
 	}
 
 	_setupCloseButtons() {
@@ -69,7 +69,8 @@ export default class Modal extends Component {
 			});
 		}
 		// data-modal-close buttons
-		this.$$(`[data-modal-close="${this.el.id}"]`).forEach((btn) => {
+		const closeSelector = `[data-modal-close="${Component.escapeAttr(this.el.id)}"]`;
+		this.$$(closeSelector).forEach((btn) => {
 			this.on("click", btn, (e) => {
 				e.preventDefault();
 				this.close();
@@ -89,6 +90,12 @@ export default class Modal extends Component {
 		this.on("cancel", (e) => {
 			e.preventDefault();
 			if (this.options.closeOnEscape) this.close();
+		});
+
+		// Native close event: form method="dialog" or an external
+		// dialog.close() bypasses close(); finalize the internal state.
+		this.on("close", () => {
+			if (this._isOpen) this._finalizeClose();
 		});
 
 		// Footer auto-close
@@ -184,8 +191,12 @@ export default class Modal extends Component {
 		if (!this._isOpen) return;
 		clearTimeout(this._closeTimer);
 		this._closeTimer = null;
-		this.el.close();
+		clearTimeout(this._focusTimer);
+		this._focusTimer = null;
+		// Mark closed before calling el.close(): the native close event can
+		// fire synchronously and must not re-enter this method.
 		this._isOpen = false;
+		if (this.el.open) this.el.close();
 		this._setTriggerExpanded(false);
 
 		const idx = Modal.activeModals.indexOf(this);
@@ -201,11 +212,10 @@ export default class Modal extends Component {
 
 	_setTriggerExpanded(expanded) {
 		if (!this.el.id) return;
-		document
-			.querySelectorAll(`[data-modal-target="${this.el.id}"]`)
-			.forEach((trigger) => {
-				trigger.setAttribute("aria-expanded", String(expanded));
-			});
+		const selector = `[data-modal-target="${Component.escapeAttr(this.el.id)}"]`;
+		document.querySelectorAll(selector).forEach((trigger) => {
+			trigger.setAttribute("aria-expanded", String(expanded));
+		});
 	}
 
 	toggle(trigger = null) {
@@ -250,7 +260,8 @@ export default class Modal extends Component {
 		const els = this._getFocusable();
 		if (els.length) {
 			const delay = Component.prefersReducedMotion() ? 0 : 50;
-			setTimeout(() => els[0].focus(), delay);
+			clearTimeout(this._focusTimer);
+			this._focusTimer = setTimeout(() => els[0].focus(), delay);
 		}
 	}
 
@@ -274,6 +285,8 @@ export default class Modal extends Component {
 	destroy() {
 		clearTimeout(this._closeTimer);
 		this._closeTimer = null;
+		clearTimeout(this._focusTimer);
+		this._focusTimer = null;
 		if (this._isOpen) this._finalizeClose();
 		super.destroy();
 	}

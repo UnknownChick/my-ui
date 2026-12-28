@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import Component from "../src/js/Component.js";
 import Accordion from "../src/js/components/accordion.js";
 import Drawer from "../src/js/components/drawer.js";
 import Modal from "../src/js/components/modal.js";
@@ -6,7 +7,30 @@ import Pagination from "../src/js/components/pagination.js";
 
 afterEach(() => {
 	vi.unstubAllGlobals();
+	vi.useRealTimers();
 	document.body.innerHTML = "";
+	document.body.removeAttribute("style");
+});
+
+describe("Component base", () => {
+	it("removes listeners attached with a selector via off(event, selector)", () => {
+		document.body.innerHTML = `<div class="root"><button class="child">x</button></div>`;
+		const root = document.querySelector(".root");
+		const child = root.querySelector(".child");
+		const spy = vi.fn();
+		class Probe extends Component {
+			init() {
+				this.on("click", ".child", spy);
+			}
+		}
+		const probe = new Probe(root);
+		child.click();
+		expect(spy).toHaveBeenCalledOnce();
+		probe.off("click", ".child");
+		child.click();
+		expect(spy).toHaveBeenCalledOnce();
+		probe.destroy();
+	});
 });
 
 describe("Accordion", () => {
@@ -50,6 +74,42 @@ describe("Accordion", () => {
 
 		firstAccordion.destroy();
 		secondAccordion.destroy();
+	});
+
+	it("supports group names with quotes without throwing", () => {
+		vi.stubGlobal("matchMedia", () => ({ matches: true }));
+		document.body.innerHTML = `
+			<details class="accordion" name='faq"quoted"'>
+				<summary class="accordion__title">A</summary>
+				<div class="accordion__content">A</div>
+			</details>`;
+		const root = document.querySelector(".accordion");
+		const accordion = new Accordion(root);
+		expect(() => accordion.open()).not.toThrow();
+		expect(root.open).toBe(true);
+		accordion.destroy();
+	});
+
+	it("cancels a pending expand frame on destroy", async () => {
+		vi.stubGlobal("matchMedia", () => ({ matches: false }));
+		document.body.innerHTML = `
+			<details class="accordion">
+				<summary class="accordion__title">A</summary>
+				<div class="accordion__content">A</div>
+			</details>`;
+		const root = document.querySelector(".accordion");
+		root.animate = vi.fn(() => ({
+			cancel: vi.fn(),
+			onfinish: null,
+			oncancel: null,
+		}));
+		const accordion = new Accordion(root);
+		accordion.open();
+		accordion.destroy();
+		await new Promise((resolve) =>
+			requestAnimationFrame(() => requestAnimationFrame(resolve)),
+		);
+		expect(root.animate).not.toHaveBeenCalled();
 	});
 });
 
@@ -96,6 +156,22 @@ describe("Drawer", () => {
 		drawer.destroy();
 		expect(backdrop.isConnected).toBe(false);
 		expect(Drawer.getInstance(drawerElement)).toBeUndefined();
+	});
+
+	it("supports trigger IDs with quotes without throwing", () => {
+		document.body.innerHTML = `
+			<button data-drawer-target='drw"1'>Open</button>
+			<aside class="drawer" id='drw"1' aria-label="Account">
+				<button class="drawer__close">Close</button>
+			</aside>`;
+		const drawerElement = document.querySelector(".drawer");
+		let drawer;
+		expect(() => {
+			drawer = new Drawer(drawerElement);
+		}).not.toThrow();
+		const trigger = document.querySelector("[data-drawer-target]");
+		expect(trigger.getAttribute("aria-controls")).toBe('drw"1');
+		drawer.destroy();
 	});
 });
 
@@ -191,6 +267,61 @@ describe("Modal", () => {
 		modal.close();
 		expect(dialog.open).toBe(true);
 		modal.destroy();
+	});
+
+	it("finalizes state when the dialog closes natively", () => {
+		vi.stubGlobal("matchMedia", () => ({ matches: true }));
+		document.body.innerHTML = `
+			<button data-modal-target="native-dialog">Open</button>
+			<dialog class="modal" id="native-dialog"><button class="modal__close">Close</button></dialog>`;
+		const trigger = document.querySelector("[data-modal-target]");
+		const dialog = document.querySelector("dialog");
+		dialog.showModal = vi.fn(() => {
+			dialog.open = true;
+		});
+		dialog.close = vi.fn(() => {
+			dialog.open = false;
+			dialog.dispatchEvent(new Event("close"));
+		});
+		const modal = new Modal(dialog, { animation: null });
+
+		trigger.click();
+		expect(document.body.style.overflow).toBe("hidden");
+		expect(Modal.activeModals).toContain(modal);
+
+		// External native close: form method="dialog" or dialog.close()
+		// called from outside the component.
+		dialog.open = false;
+		dialog.dispatchEvent(new Event("close"));
+
+		expect(trigger.getAttribute("aria-expanded")).toBe("false");
+		expect(document.body.style.overflow).toBe("");
+		expect(document.body.hasAttribute("data-modal-scroll-locked")).toBe(false);
+		expect(Modal.activeModals).not.toContain(modal);
+		expect(dialog.close).not.toHaveBeenCalled();
+		modal.destroy();
+	});
+
+	it("cancels the pending auto-focus timer on destroy", () => {
+		vi.stubGlobal("matchMedia", () => ({ matches: false }));
+		vi.useFakeTimers();
+		document.body.innerHTML = `
+			<button data-modal-target="focus-timer-dialog">Open</button>
+			<dialog class="modal" id="focus-timer-dialog"><button class="modal__close">Close</button></dialog>`;
+		const dialog = document.querySelector("dialog");
+		dialog.showModal = vi.fn(() => {
+			dialog.open = true;
+		});
+		dialog.close = vi.fn(() => {
+			dialog.open = false;
+		});
+		const modal = new Modal(dialog, { animation: null });
+		modal.open();
+		modal.destroy();
+		vi.runAllTimers();
+		expect(document.activeElement).not.toBe(
+			dialog.querySelector(".modal__close"),
+		);
 	});
 });
 

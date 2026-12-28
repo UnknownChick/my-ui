@@ -13,7 +13,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import * as sass from "sass";
 import { build } from "vite";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 import Component from "../src/js/Component.js";
 
 class Probe extends Component {}
@@ -44,6 +44,25 @@ test("components have explicit construction and getOrCreate semantics", () => {
 	probe.destroy();
 	assert.equal(Probe.getInstance(element), undefined);
 	assert.doesNotThrow(() => new Probe(element).destroy());
+});
+
+test("a failing init leaves no instance or listener behind", () => {
+	class Failing extends Component {
+		init() {
+			this.on("click", () => {});
+			throw new Error("boom");
+		}
+	}
+	const element = new FakeElement();
+	assert.throws(() => new Failing(element), /boom/);
+	assert.equal(Failing.getInstance(element), undefined);
+	assert.equal(element.listeners.get("click")?.size ?? 0, 0);
+});
+
+test("destroy is safe when the element was not found", () => {
+	vi.spyOn(console, "warn").mockImplementation(() => {});
+	const probe = new Probe(".missing-element");
+	assert.doesNotThrow(() => probe.destroy());
 });
 
 test("different component classes keep independent instances on the same element", () => {

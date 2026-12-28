@@ -51,16 +51,15 @@ export default class Drawer extends Component {
 
 		// External triggers
 		if (this.el.id) {
-			document
-				.querySelectorAll(`[data-drawer-target="${this.el.id}"]`)
-				.forEach((trigger) => {
-					trigger.setAttribute("aria-controls", this.el.id);
-					trigger.setAttribute("aria-expanded", "false");
-					this.on("click", trigger, (e) => {
-						this._triggerElement = e.currentTarget;
-						this.toggle();
-					});
+			const selector = `[data-drawer-target="${Component.escapeAttr(this.el.id)}"]`;
+			document.querySelectorAll(selector).forEach((trigger) => {
+				trigger.setAttribute("aria-controls", this.el.id);
+				trigger.setAttribute("aria-expanded", "false");
+				this.on("click", trigger, (e) => {
+					this._triggerElement = e.currentTarget;
+					this.toggle();
 				});
+			});
 		}
 
 		// Escape key
@@ -109,11 +108,10 @@ export default class Drawer extends Component {
 
 	_setTriggerExpanded(expanded) {
 		if (!this.el.id) return;
-		document
-			.querySelectorAll(`[data-drawer-target="${this.el.id}"]`)
-			.forEach((trigger) => {
-				trigger.setAttribute("aria-expanded", String(expanded));
-			});
+		const selector = `[data-drawer-target="${Component.escapeAttr(this.el.id)}"]`;
+		document.querySelectorAll(selector).forEach((trigger) => {
+			trigger.setAttribute("aria-expanded", String(expanded));
+		});
 	}
 
 	_getFocusable() {

@@ -68,4 +68,46 @@ describe("Dropdown", () => {
 		expect(toggle.getAttribute("aria-expanded")).toBe("false");
 		dropdown.destroy();
 	});
+
+	it("moves to the last item on ArrowUp when no item is focused", () => {
+		document.body.innerHTML = `
+			<div class="dropdown">
+				<button class="dropdown__toggle">Menu</button>
+				<div class="dropdown__content"><a href="#one">One</a><a href="#two">Two</a><a href="#three">Three</a></div>
+			</div>`;
+		const root = document.querySelector(".dropdown");
+		const content = root.querySelector(".dropdown__content");
+		const items = content.querySelectorAll("a");
+		const dropdown = new Dropdown(root);
+		dropdown.open();
+		expect(Array.from(items).indexOf(document.activeElement)).toBe(-1);
+
+		content.dispatchEvent(
+			new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }),
+		);
+		expect(document.activeElement).toBe(items[2]);
+
+		items[2].blur();
+		content.dispatchEvent(
+			new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+		);
+		expect(document.activeElement).toBe(items[0]);
+		dropdown.destroy();
+	});
+
+	it("cleans up open state when destroyed while open", () => {
+		document.body.innerHTML = `
+			<div class="dropdown">
+				<button class="dropdown__toggle">Menu</button>
+				<div class="dropdown__content"><a href="#one">One</a></div>
+			</div>`;
+		const root = document.querySelector(".dropdown");
+		const toggle = root.querySelector(".dropdown__toggle");
+		const dropdown = new Dropdown(root);
+		toggle.click();
+		expect(root.classList.contains("dropdown--open")).toBe(true);
+		dropdown.destroy();
+		expect(root.classList.contains("dropdown--open")).toBe(false);
+		expect(toggle.getAttribute("aria-expanded")).toBe("false");
+	});
 });

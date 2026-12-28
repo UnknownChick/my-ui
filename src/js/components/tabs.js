@@ -41,6 +41,7 @@ export default class Tabs extends Component {
 		this._buttons = this.$$(Tabs.SELECTORS.button);
 		this._panels = this.$$(Tabs.SELECTORS.panel);
 		this._activeIndex = -1;
+		this._rafId = null;
 
 		if (!this._buttons.length || !this._panels.length) {
 			console.warn("[Tabs] No buttons or panels found");
@@ -99,7 +100,7 @@ export default class Tabs extends Component {
 
 	// ── Public API ───────────────────────────────────────
 
-	activateTab(index, setFocus = true) {
+	activateTab(index, setFocus = true, updateHash = true) {
 		if (index < 0 || index >= this._buttons.length) return;
 
 		const button = this._buttons[index];
@@ -126,13 +127,15 @@ export default class Tabs extends Component {
 
 		panel.removeAttribute("hidden");
 		if (this.options.animation) {
-			requestAnimationFrame(() => {
+			cancelAnimationFrame(this._rafId);
+			this._rafId = requestAnimationFrame(() => {
+				if (this._destroyed) return;
 				panel.classList.add(`tabs__panel--${this.options.animation}-in`);
 			});
 		}
 
 		this._activeIndex = index;
-		this._updateHash(button);
+		if (updateHash) this._updateHash(button);
 		this.options.onChange?.(button.id, panel);
 		this.emit("tabs:change", { index, button, panel });
 	}
@@ -151,11 +154,15 @@ export default class Tabs extends Component {
 
 	// ── Private ──────────────────────────────────────────
 
-	_activateDefault() {
+	_activateDefault(updateHash = true) {
 		const pre = this._buttons.findIndex(
 			(b) => b.getAttribute("aria-selected") === "true",
 		);
-		this.activateTab(pre !== -1 ? pre : this.options.defaultTab, false);
+		this.activateTab(
+			pre !== -1 ? pre : this.options.defaultTab,
+			false,
+			updateHash,
+		);
 	}
 
 	_handleKeyboard(e) {
@@ -207,7 +214,6 @@ export default class Tabs extends Component {
 
 	_handleHash(setFocus) {
 		const hash = window.location.hash.substring(1);
-		let activated = false;
 
 		if (hash) {
 			const index = this._buttons.findIndex((btn) => {
@@ -217,14 +223,21 @@ export default class Tabs extends Component {
 			});
 			if (index !== -1) {
 				this.activateTab(index, setFocus);
-				activated = true;
+				return;
 			}
+			// The hash targets an unrelated anchor: never overwrite it.
+			// On hashchange, keep the current selection; on init, activate
+			// the default tab without rewriting the URL.
+			if (setFocus) return;
+			this._activateDefault(false);
+			return;
 		}
 
-		if (!activated) this._activateDefault();
+		this._activateDefault();
 	}
 
 	destroy() {
+		cancelAnimationFrame(this._rafId);
 		super.destroy();
 	}
 }
