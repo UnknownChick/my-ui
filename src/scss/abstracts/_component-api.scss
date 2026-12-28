@@ -1,9 +1,8 @@
 @use "sass:map";
 @use "../config/config-default" as cfg;
+@use "./tokens" as t;
 
-$semantic-variant-names: (
-	primary, secondary, success, danger, warning, info
-) !default;
+$semantic-variant-names: t.$semantic-color-names !default;
 
 // ── Single Accent Helpers ────────────────────────────
 // Apply soft accent (light bg, dark text)

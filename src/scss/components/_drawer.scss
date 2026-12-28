@@ -31,7 +31,7 @@ $drawer: (
 ) !default;
 
 @mixin drawer-variant($background, $foreground) {
-	background-color: $background;
+	--drawer-bg: #{$background};
 	color: $foreground;
 }
 
@@ -42,7 +42,7 @@ $drawer: (
 		height: 100dvh;
 		width: map.get($drawer, width);
 		max-width: 100vw;
-		background-color: var(--color-bg);
+		background-color: var(--drawer-bg, var(--color-bg));
 		@include m.shadow(lg);
 		z-index: map.get($drawer, z-index);
 		overflow-y: auto;

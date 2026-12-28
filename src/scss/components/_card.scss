@@ -29,13 +29,13 @@ $card: (
 ) !default;
 
 @mixin card-variant($background, $foreground) {
-	background-color: $background;
+	--card-bg: #{$background};
 	color: $foreground;
 }
 
 @layer myui.components {
 	.card {
-		background-color: var(--color-bg);
+		background-color: var(--card-bg, var(--color-bg));
 		color: var(--color-text);
 		border-radius: var(--radius);
 		overflow: hidden;

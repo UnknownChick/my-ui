@@ -33,7 +33,10 @@ test("custom brand colors generate theme tokens and readable foregrounds", () =>
 
 test("semantic and accent custom properties drive component styles at runtime", () => {
 	const css = compile('@use "src/scss";');
-	assert.match(css, /--tooltip-background:\s*var\(--color-primary\)/);
+	assert.match(
+		css,
+		/background-color:\s*var\(--tooltip-background,\s*var\(--color-primary\)\)/,
+	);
 	assert.match(css, /--accent-blue-soft:\s*#ebf0ff/);
 	assert.match(css, /background-color:\s*var\(--accent-blue-soft\)/);
 	assert.match(css, /background-color:\s*var\(--color-primary\)/);
@@ -183,4 +186,65 @@ test("utilities can be disabled from the consuming Sass entry point", () => {
 	assert.doesNotMatch(css, /\.grid\s*\{/);
 	assert.doesNotMatch(css, /\.text-primary\s*\{/);
 	assert.doesNotMatch(css, /\.ratio--16x9\s*\{/);
+});
+
+test("dark theme defaults never override semantic variants", () => {
+	const css = compile('@use "src/scss";');
+
+	// Component backgrounds are driven by inheritable custom properties:
+	// the dark theme sets the property on [data-theme="dark"] and variants
+	// set the same property directly on the element, so variants win.
+	for (const component of ["card", "modal", "drawer"]) {
+		assert.match(
+			css,
+			new RegExp(
+				`\\[data-theme=dark\\][^{]*\\{[^}]*--${component}-bg:\\s*var\\(--color-surface\\)`,
+			),
+		);
+		assert.match(
+			css,
+			new RegExp(
+				`\\.${component}--primary\\s*\\{[^}]*--${component}-bg:\\s*var\\(--color-primary\\)`,
+			),
+		);
+		assert.match(
+			css,
+			new RegExp(
+				`\\.${component}\\s*\\{[^}]*background-color:\\s*var\\(--${component}-bg,\\s*var\\(--color-bg\\)\\)`,
+			),
+		);
+		// No dark component rule sets these backgrounds directly anymore.
+		assert.doesNotMatch(
+			css,
+			new RegExp(
+				`\\[data-theme=dark\\]\\s+\\.${component}\\s*\\{[^}]*background-color`,
+			),
+		);
+	}
+
+	// Tooltip consumes its colors through fallbacks.
+	assert.match(
+		css,
+		/\[data-theme=dark\][^{]*\{[^}]*--tooltip-background:\s*var\(--color-surface\)/,
+	);
+	assert.match(css, /\.tooltip--primary\s*\{[^}]*--tooltip-background:/);
+
+	// Dark rules that used to clobber variants are gone or variant-aware.
+	assert.doesNotMatch(css, /\[data-theme=dark\]\s+\.list__item/);
+	assert.doesNotMatch(css, /\[data-theme=dark\]\s+\.table\s+thead/);
+	assert.doesNotMatch(
+		css,
+		/\[data-theme=dark\]\s+\.dropdown__content\s*\{[^}]*border-color/,
+	);
+	assert.doesNotMatch(
+		css,
+		/\[data-theme=dark\]\s+\.toast\s*\{[^}]*border-color/,
+	);
+	assert.match(
+		css,
+		/\[data-theme=dark\]\s+\.tabs__button\[aria-selected="?true"?\]\s*\{[^}]*var\(--tabs-active-color\)/,
+	);
+	// Pagination dark override keeps the specificity of the bare class so
+	// active/disabled states still win.
+	assert.match(css, /:where\(\[data-theme=dark\]\)\s+\.pagination__link/);
 });

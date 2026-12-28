@@ -1,6 +1,13 @@
 @use "../config/config-default" as cfg;
 @use "./functions" as f;
 
+// Semantic color names shared by token emission, theme interaction
+// shades, and component variant generators. Single source of truth:
+// add a name here and a matching entry in $semantic-colors below.
+$semantic-color-names: (
+	"primary", "secondary", "success", "danger", "warning", "info"
+);
+
 // Semantic colors exposed as custom properties.
 $semantic-colors: (
 	"primary": cfg.$color-primary,

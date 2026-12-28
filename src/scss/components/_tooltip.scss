@@ -42,6 +42,12 @@ $tooltip: (
 	),
 ) !default;
 
+// Consumed with fallbacks so themes can set the custom properties on
+// [data-theme] (inherited) while variants set them directly on the
+// element and always win.
+$tooltip-bg: var(--tooltip-background, #{map.get($tooltip, background)});
+$tooltip-fg: var(--tooltip-foreground, #{map.get($tooltip, color)});
+
 @mixin tooltip-variant($bg, $color: var(--color-on-primary)) {
 	--tooltip-background: #{$bg};
 	--tooltip-foreground: #{$color};
@@ -49,14 +55,12 @@ $tooltip: (
 
 @layer myui.components {
 	.tooltip {
-		--tooltip-background: #{map.get($tooltip, background)};
-		--tooltip-foreground: #{map.get($tooltip, color)};
-		background-color: var(--tooltip-background);
+		background-color: #{$tooltip-bg};
 		position: absolute;
 		padding: map.get($tooltip, padding);
 		border-radius: var(--radius-sm);
 		width: max-content;
-		color: var(--tooltip-foreground);
+		color: #{$tooltip-fg};
 		z-index: 1050;
 		@include api.make-size-variants(map.get($tooltip, sizes));
 
@@ -86,32 +90,28 @@ $tooltip: (
 			top: 100%;
 			left: 50%;
 			transform: translateX(-50%);
-			border-color: var(--tooltip-background) transparent transparent
-				transparent;
+			border-color: #{$tooltip-bg} transparent transparent transparent;
 		}
 
 		&--bottom::before {
 			bottom: 100%;
 			left: 50%;
 			transform: translateX(-50%);
-			border-color: transparent transparent var(--tooltip-background)
-				transparent;
+			border-color: transparent transparent #{$tooltip-bg} transparent;
 		}
 
 		&--left::before {
 			top: 50%;
 			left: 100%;
 			transform: translateY(-50%);
-			border-color: transparent transparent transparent
-				var(--tooltip-background);
+			border-color: transparent transparent transparent #{$tooltip-bg};
 		}
 
 		&--right::before {
 			top: 50%;
 			right: 100%;
 			transform: translateY(-50%);
-			border-color: transparent var(--tooltip-background) transparent
-				transparent;
+			border-color: transparent #{$tooltip-bg} transparent transparent;
 		}
 	}
 }

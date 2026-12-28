@@ -1,4 +1,5 @@
 @use "../config/config-default" as cfg;
+@use "../abstracts/tokens" as t;
 
 // ── Dark theme tokens ───────────────────────────────
 // Sets CSS custom properties for dark mode. Applied via
@@ -13,10 +14,7 @@
 			--color-text: #{cfg.$dark-text};
 			--color-text-muted: #{cfg.$dark-text-muted};
 			--color-border: #{cfg.$dark-border};
-			@each $name in (
-					"primary", "secondary", "success", "danger", "warning", "info"
-				)
-			{
+			@each $name in t.$semantic-color-names {
 				--color-#{$name}-hover: color-mix(
 					in srgb,
 					var(--color-#{$name}),
@@ -32,6 +30,17 @@
 			--color-white-active: color-mix(in srgb, var(--color-white), black 14%);
 			--color-black-hover: color-mix(in srgb, var(--color-black), white 22%);
 			--color-black-active: color-mix(in srgb, var(--color-black), white 32%);
+
+			// Component surface backgrounds. Set as inheritable custom
+			// properties (not component selectors) so semantic variants,
+			// which set the same property directly on the element, always
+			// win over the theme default.
+			--card-bg: var(--color-surface);
+			--modal-bg: var(--color-surface);
+			--drawer-bg: var(--color-surface);
+			--tooltip-background: var(--color-surface);
+			--tooltip-foreground: var(--color-text);
+
 			@if cfg.$enable-shadows {
 				--shadow-sm: #{cfg.$dark-shadow-sm};
 				--shadow: #{cfg.$dark-shadow};
@@ -49,10 +58,11 @@
 	@if cfg.$enable-dark-mode {
 		[data-theme="dark"] {
 			// Card
+			// Background comes from --card-bg (tokens block above) so
+			// semantic variants keep winning; only the border is specific
+			// to dark mode.
 			.card {
-				background-color: var(--color-surface);
 				border: var(--border-width) solid var(--color-border);
-				box-shadow: var(--shadow);
 			}
 
 			// Forms
@@ -76,45 +86,36 @@
 				}
 			}
 
-			// Modal
-			.modal {
-				background-color: var(--color-surface);
-				box-shadow: var(--shadow-lg);
-			}
-
-			// Drawer
-			.drawer {
-				background-color: var(--color-surface);
-				box-shadow: var(--shadow-lg);
-			}
+			// Modal and drawer backgrounds come from --modal-bg / --drawer-bg
+			// (tokens block above); their shadows already adapt through the
+			// redefined --shadow-* tokens, so no component rule is needed.
 
 			// Dropdown
+			// Border color already adapts through --color-border; only the
+			// background differs from the light default.
 			.dropdown__content {
 				background-color: var(--color-surface);
-				border-color: var(--color-border);
 			}
 
 			// Toast
 			.toast {
 				background-color: var(--color-surface);
-				border-color: var(--color-border);
 			}
 
 			// Table
+			// Header background already adapts through
+			// --table-header-background; only odd rows change.
 			.table {
-				border-color: var(--color-border);
-
-				thead th {
-					background-color: var(--color-primary);
-				}
-
 				tbody tr:nth-child(odd) {
 					background-color: var(--color-bg);
 				}
 			}
 
 			// Pagination
-			.pagination__link {
+			// :where() keeps the specificity of .pagination__link alone so
+			// the active/disabled item states (higher specificity) are not
+			// overridden in dark mode.
+			:where(&) .pagination__link {
 				background-color: var(--color-surface);
 				color: var(--color-text);
 			}
@@ -128,7 +129,7 @@
 				}
 
 				&[aria-selected="true"] {
-					color: var(--color-primary);
+					color: var(--tabs-active-color);
 				}
 			}
 
@@ -138,20 +139,16 @@
 			}
 
 			// Tooltip
+			// Background and foreground come from --tooltip-background /
+			// --tooltip-foreground (tokens block above) so color variants
+			// keep winning; only the border is specific to dark mode.
 			.tooltip {
-				background-color: var(--color-surface);
-				color: var(--color-text);
 				border: var(--border-width) solid var(--color-border);
 			}
 
 			// Separator
 			hr,
 			.separator--muted {
-				border-color: var(--color-border);
-			}
-
-			// List
-			.list__item {
 				border-color: var(--color-border);
 			}
 

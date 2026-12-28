@@ -11,10 +11,7 @@
 			--color-#{$name}: #{$value};
 			--color-on-#{$name}: #{f.contrast-color($value)};
 		}
-		@each $name in (
-				"primary", "secondary", "success", "danger", "warning", "info"
-			)
-		{
+		@each $name in t.$semantic-color-names {
 			--color-#{$name}-hover: color-mix(
 				in srgb,
 				var(--color-#{$name}),
